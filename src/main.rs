@@ -1,42 +1,46 @@
 use std::io;
 
-fn main() {
-    let mut total: i128 = 0;
-    let mut flag: bool = false;
-
-    loop {
-        let result = read();
-
-        if result.0 == -1 {
-            break;
-        }
-
-        total += if result.0 > 0 {
-            flag = result.1;
-            result.0
-        } else {
-            flag = true;
-            0
-        };
-    }
-
-    if flag {
-        println!("NaN");
-    } else {
-        println!("{}", total);
-    }
+enum ReadResult {
+    Number(i128),
+    Stop,
+    Invalid,
 }
 
-fn read() -> (i128, bool) {
-    let mut input = String::new();
-    let bytes = io::stdin().read_line(&mut input).expect("Error!");
+fn main() {
+    let mut total: i128 = 0;
 
-    if bytes == 0 {
-        return (-1, true);
+    loop {
+        match read() {
+            ReadResult::Number(num) => total += num,
+            ReadResult::Stop => break,
+            ReadResult::Invalid => {
+                println!("NaN");
+                return;
+            }
+        }
     }
 
-    match input.trim().parse::<i128>() {
-        Ok(num) => (num, false),
-        Err(_) => (0, true),
+    println!("{}", total);
+}
+
+fn read() -> ReadResult {
+    loop {
+        let mut input = String::new();
+        let bytes = io::stdin().read_line(&mut input).expect("Error!");
+
+        if bytes == 0 {
+            return ReadResult::Stop;
+        }
+
+        let trimmed = input.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+
+        return match trimmed.parse::<i128>() {
+            Ok(-1) => ReadResult::Stop,
+            Ok(num) if num > 0 => ReadResult::Number(num),
+            _ => ReadResult::Invalid,
+        };
     }
 }
